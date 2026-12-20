@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sherif’s Biryani — Kitchen POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --border: #dfe3e8;
+      --border-strong: #c4cdd5;
+      --text: #181a1f;
+      --muted: #5c6570;
+      --brand: #d97706;
+      --brand-bg: #fef3c7;
+      --cooking: #c2410c;
+      --cooking-bg: #ffedd5;
+      --served: #15803d;
+      --served-bg: #dcfce7;
+      --done: #4b5563;
+      --done-bg: #f3f4f6;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--brand);
+      background: var(--brand-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+    }
+
+    .tab-btn {
+      height: 100%;
+      padding: 0 14px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: 500 13.5px/1 inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--text);
+      font-weight: 600;
+      border-bottom-color: var(--text);
+    }
+
+    .ext-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    .ext-link:hover { color: var(--text); border-color: var(--border-strong); }
+
+    /* Main Container */
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 22px 24px 64px;
+    }
+
+    .panel[hidden] { display: none; }
+
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .live-pill {
+      font-size: 12px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #16a34a;
+    }
+
+    /* Summary Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .kpi-num {
+      margin-top: 4px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    /* KOT Orders Grid */
+    .orders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+    }
+
+    .kot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+    }
+    .kot-card.status-placed { border-left-color: #d97706; }
+    .kot-card.status-cooking { border-left-color: #ea580c; }
+    .kot-card.status-completed { border-left-color: #16a34a; }
+    .kot-card.status-done { border-left-color: #9ca3af; opacity: 0.85; }
+
+    .kot-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kot-table {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .kot-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .status-badge.placed { background: var(--brand-bg); color: #92400e; }
+    .status-badge.cooking { background: var(--cooking-bg); color: var(--cooking); }
+    .status-badge.completed { background: var(--served-bg); color: var(--served); }
+    .status-badge.done { background: var(--done-bg); color: var(--done); }
+
+    .kot-items {
+      padding: 10px 14px;
+      flex: 1;
+    }
+
+    .kot-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      font-size: 13.5px;
+    }
+
+    .kot-qty {
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+
+    .kot-foot {
+      padding: 10px 14px 14px;
+      border-top: 1px dashed var(--border);
+      display: grid;
+      gap: 10px;
+    }
+
+    .kot-total {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font: 600 13px/1.2 inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-cook { background: #181a1f; color: #fff; }
+    .btn-cook:hover { background: #2d3139; }
+
+    .btn-complete { background: #15803d; color: #fff; }
+    .btn-complete:hover { background: #166534; }
+
+    .btn-free { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+    .btn-free:hover { background: #f9fafb; border-color: var(--text); }
+
+    .btn-primary { width: auto; background: #181a1f; color: #fff; }
+    .btn-primary:hover { background: #2d3139; }
+
+    .btn-secondary { width: auto; background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+    .btn-secondary:hover { background: #f9fafb; }
+
+    .kot-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Earnings Table */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    table.ledger {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13.5px;
+    }
+
+    table.ledger th {
+      background: #f9fafb;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.ledger td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    table.ledger tr:last-child td { border-bottom: none; }
+    table.ledger tbody tr:hover { background: #fafafa; }
+    .num-col { text-align: right; font-weight: 600; white-space: nowrap; }
+
+    /* QR Grid */
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    .input {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      font: inherit;
+      background: var(--surface);
+      color: var(--text);
+      min-width: 250px;
+    }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .qr-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .qr-card img {
+      width: 150px;
+      height: 150px;
+      display: block;
+      margin: 10px auto;
+    }
+
+    /* Settings */
+    .settings-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      max-width: 520px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .field { display: grid; gap: 5px; }
+    .field label { font-size: 13px; font-weight: 600; }
+
+    .empty {
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 28px;
+      text-align: center;
+    }
+
+    @media (max-width: 780px) {
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .topbar { height: auto; padding: 10px 14px; flex-wrap: wrap; }
+      .nav-tabs { width: 100%; overflow-x: auto; }
+      .tab-btn { padding: 8px 10px; }
+    }
+
+    @media print {
+      .topbar, .toolbar { display: none !important; }
+      body { background: #fff; }
+      .qr-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand">
+      <span>Sherif’s Biryani</span>
+      <span class="brand-tag">Kitchen POS</span>
+    </a>
+
+    <nav class="nav-tabs" aria-label="Manager Navigation">
+      <button type="button" class="tab-btn active" data-tab="orders-panel">Live Orders</button>
+      <button type="button" class="tab-btn" data-tab="earnings-panel">Earnings</button>
+      <button type="button" class="tab-btn" data-tab="qr-panel">Table QR Codes</button>
+      <button type="button" class="tab-btn" data-tab="settings-panel">Location Lock</button>
+    </nav>
+
+    <a href="index.html" class="ext-link">Visit Website &rarr;</a>
+  </header>
+
+  <main class="container">
+    <!-- Live Orders Panel -->
+    <section class="panel" id="orders-panel">
+      <div class="page-head">
+        <h1 class="page-title">Incoming Table Orders</h1>
+        <span class="live-pill"><span class="live-dot"></span>Auto-refreshing</span>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <div class="kpi-label">New Orders</div>
+          <div class="kpi-num" id="kpi-placed">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">In Kitchen</div>
+          <div class="kpi-num" id="kpi-cooking">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Occupied Tables</div>
+          <div class="kpi-num" id="kpi-occupied">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Today’s Revenue</div>
+          <div class="kpi-num" id="kpi-revenue">&#8377;0</div>
+        </div>
+      </div>
+
+      <div class="orders-grid" id="orders-grid">
+        <div class="empty">Waiting for table orders...</div>
+      </div>
+    </section>
+
+    <!-- Today's Earnings Panel -->
+    <section class="panel" id="earnings-panel" hidden>
+      <div class="page-head">
+        <h1 class="page-title">Today’s Earnings</h1>
+      </div>
+
+      <div class="kpi-strip" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+        <div class="kpi-box">
+          <div class="kpi-label">Total Amount Generated Today</div>
+          <div class="kpi-num" id="earn-total">&#8377;0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Today’s Orders</div>
+          <div class="kpi-num" id="earn-count">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Date</div>
+          <div class="kpi-num" id="earn-date" style="font-size:18px;padding-top:4px;">-</div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Table</th>
+              <th>Guest</th>
+              <th>Time</th>
+              <th>Items</th>
+              <th>Status</th>
+              <th class="num-col">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="earnings-tbody">
+            <tr><td colspan="7" style="text-align:center;color:#5c6570;padding:24px;">No orders recorded today yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Printable Table QR Codes Panel -->
+    <section class="panel" id="qr-panel" hidden>
+      <div class="page-head">
+        <h1 class="page-title">Table QR Codes</h1>
+      </div>
+      <div class="toolbar">
+        <input type="text" id="base-url-input" class="input" placeholder="http://localhost:8770" />
+        <button type="button" class="btn btn-primary" id="regen-qr-btn">Update QR Links</button>
+        <button type="button" class="btn btn-secondary" onclick="window.print()">Print QR Cards</button>
+        <button type="button" class="btn btn-primary" id="add-table-btn">+ Add Table</button>
+      </div>
+      <div class="qr-grid" id="qr-grid"></div>
+    </section>
+
+    <!-- Location Lock Settings Panel -->
+    <section class="panel" id="settings-panel" hidden>
+      <div class="page-head">
+        <h1 class="page-title">Restaurant Location Lock</h1>
+      </div>
+      <div class="settings-box">
+        <div class="field">
+          <label><input type="checkbox" id="cfg-enabled" /> Enable Location Lock (block orders placed outside restaurant)</label>
+        </div>
+        <div class="field">
+          <label for="cfg-lat">Restaurant Latitude</label>
+          <input type="number" step="0.000001" id="cfg-lat" class="input" />
+        </div>
+        <div class="field">
+          <label for="cfg-lng">Restaurant Longitude</label>
+          <input type="number" step="0.000001" id="cfg-lng" class="input" />
+        </div>
+        <div class="field">
+          <label for="cfg-radius">Allowed Radius (meters)</label>
+          <input type="number" id="cfg-radius" class="input" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" id="use-gps-btn">Use Current GPS</button>
+          <button type="button" class="btn btn-primary" id="save-cfg-btn">Save Settings</button>
+        </div>
+        <p id="cfg-msg" style="margin:0;font-size:13px;font-weight:600;color:#15803d;"></p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Tab switching
+    document.querySelectorAll(".tab-btn[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn[data-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.id !== btn.dataset.tab));
+        if (btn.dataset.tab === "earnings-panel") fetchEarnings();
+      });
+    });
+
+    async function fetchOrders() {
+      const res = await fetch("/api/orders");
+      const data = await res.json();
+      const orders = data.orders || [];
+
+      let placedCount = 0;
+      let cookingCount = 0;
+      const occupiedSet = new Set();
+      orders.forEach((o) => {
+        if (o.status === "placed") placedCount++;
+        if (o.status === "cooking") cookingCount++;
+        if (o.status === "placed" || o.status === "cooking" || o.status === "completed") {
+          occupiedSet.add(String(o.table));
+        }
+      });
+      document.getElementById("kpi-placed").textContent = String(placedCount);
+      document.getElementById("kpi-cooking").textContent = String(cookingCount);
+      document.getElementById("kpi-occupied").textContent = String(occupiedSet.size);
+
+      const grid = document.getElementById("orders-grid");
+      if (!orders.length) {
+        grid.innerHTML = '<div class="empty">No active orders. Orders placed from table QR codes will appear here.</div>';
+        return;
+      }
+
+      grid.innerHTML = "";
+      orders.forEach((o) => {
+        const card = document.createElement("div");
+        card.className = `kot-card status-${o.status}`;
+        const timeStr = new Date(o.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const itemsHtml = o.items
+          .map((i) => `<div class="kot-row"><span><span class="kot-qty">${i.qty}&times;</span>${i.name}</span><span>&#8377;${i.subtotal}</span></div>`)
+          .join("");
+
+        let actionHtml = "";
+        if (o.status === "placed") {
+          actionHtml = `<button type="button" class="btn btn-cook" data-id="${o.id}" data-next="cooking">Start Cooking (Tell Cook)</button>`;
+        } else if (o.status === "cooking") {
+          actionHtml = `<button type="button" class="btn btn-complete" data-id="${o.id}" data-next="completed">Order Completed (Delivered)</button>`;
+        } else if (o.status === "completed") {
+          actionHtml = `
+            <div class="kot-note">Delivered &middot; Table ${o.table} still occupied${o.rating ? " &middot; Rated " + o.rating + "&#9733;" : ""}</div>
+            <button type="button" class="btn btn-free" data-id="${o.id}" data-next="done">Done (Free Table ${o.table})</button>
+          `;
+        } else {
+          actionHtml = `<div class="kot-note">Table ${o.table} Freed &middot; Done${o.rating ? " &middot; Rated " + o.rating + "&#9733;" : ""}</div>`;
+        }
+
+        card.innerHTML = `
+          <div class="kot-head">
+            <div>
+              <div class="kot-table">Table ${o.table}</div>
+              <div class="kot-meta">${o.id} &middot; ${o.customerName} &middot; ${timeStr}</div>
+            </div>
+            <span class="status-badge ${o.status}">${o.status}</span>
+          </div>
+          <div class="kot-items">${itemsHtml}</div>
+          <div class="kot-foot">
+            <div class="kot-total"><span>Total</span><span>&#8377;${o.total}</span></div>
+            ${actionHtml}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById("orders-grid").addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-next]");
+      if (!btn) return;
+      await fetch("/api/orders/" + btn.dataset.id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: btn.dataset.next }),
+      });
+      fetchOrders();
+      fetchEarnings();
+    });
+
+    async function fetchEarnings() {
+      const res = await fetch("/api/earnings");
+      const data = await res.json();
+      document.getElementById("kpi-revenue").innerHTML = "&#8377;" + data.totalAmount;
+      document.getElementById("earn-total").innerHTML = "&#8377;" + data.totalAmount;
+      document.getElementById("earn-count").textContent = String(data.orderCount);
+      document.getElementById("earn-date").textContent = data.date;
+
+      const tbody = document.getElementById("earnings-tbody");
+      if (!data.orders.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#5c6570;padding:24px;">No orders recorded today yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = "";
+      data.orders.forEach((o) => {
+        const tr = document.createElement("tr");
+        const timeStr = new Date(o.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const itemsText = o.items.map((i) => `${i.qty}&times; ${i.name}`).join(", ");
+        tr.innerHTML = `
+          <td><strong>${o.id}</strong></td>
+          <td>Table ${o.table}</td>
+          <td>${o.customerName}</td>
+          <td>${timeStr}</td>
+          <td>${itemsText}</td>
+          <td><span class="status-badge ${o.status}">${o.status}</span></td>
+          <td class="num-col">&#8377;${o.total}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // QR Code Generator
+    const baseInput = document.getElementById("base-url-input");
+    baseInput.value = location.origin;
+    let tableCount = 10;
+
+    function renderQRCodes() {
+      const base = baseInput.value.replace(/\/+$/, "") || location.origin;
+      const grid = document.getElementById("qr-grid");
+      grid.innerHTML = "";
+      for (let t = 1; t <= tableCount; t++) {
+        const url = `${base}/order.html?table=${t}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
+        const card = document.createElement("div");
+        card.className = "qr-card";
+        card.innerHTML = `
+          <div style="font-weight:700;font-size:15px;">Sherif’s Biryani</div>
+          <div style="font-size:13px;color:#5c6570;">Table ${t}</div>
+          <img src="${qrSrc}" alt="QR code for Table ${t}" />
+          <div style="font-size:11px;word-break:break-all;color:#5c6570;margin-bottom:10px;">${url}</div>
+          <a href="order.html?table=${t}" class="btn btn-secondary" style="width:100%;">Open Table ${t}</a>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    document.getElementById("regen-qr-btn").addEventListener("click", renderQRCodes);
+
+    document.getElementById("add-table-btn").addEventListener("click", async () => {
+      tableCount += 1;
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tableCount }),
+      });
+      renderQRCodes();
+    });
+
+    // Location Settings
+    async function loadConfig() {
+      const res = await fetch("/api/config");
+      const cfg = await res.json();
+      tableCount = Number(cfg.tableCount) || 10;
+      document.getElementById("cfg-enabled").checked = !!cfg.geofenceEnabled;
+      document.getElementById("cfg-lat").value = cfg.lat;
+      document.getElementById("cfg-lng").value = cfg.lng;
+      document.getElementById("cfg-radius").value = cfg.radiusMeters;
+      renderQRCodes();
+    }
+
+    document.getElementById("use-gps-btn").addEventListener("click", () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition((pos) => {
+        document.getElementById("cfg-lat").value = pos.coords.latitude.toFixed(6);
+        document.getElementById("cfg-lng").value = pos.coords.longitude.toFixed(6);
+      });
+    });
+
+    document.getElementById("save-cfg-btn").addEventListener("click", async () => {
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          geofenceEnabled: document.getElementById("cfg-enabled").checked,
+          lat: Number(document.getElementById("cfg-lat").value),
+          lng: Number(document.getElementById("cfg-lng").value),
+          radiusMeters: Number(document.getElementById("cfg-radius").value),
+        }),
+      });
+      if (res.ok) {
+        document.getElementById("cfg-msg").textContent = "Settings saved.";
+      }
+    });
+
+    fetchOrders();
+    fetchEarnings();
+    setInterval(() => { fetchOrders(); fetchEarnings(); }, 2000);
+    renderQRCodes();
+    loadConfig();
+  </script>
+</body>
+</html>
